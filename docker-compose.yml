@@ -1,0 +1,51 @@
+services:
+  # -----------------------
+  # Orthanc PACS
+  # -----------------------
+  orthanc:
+    image: orthancteam/orthanc
+    container_name: orthanc
+    restart: unless-stopped
+    ports:
+      - "8042:8042" # Web UI / DICOMweb
+      - "104:4242" # DICOM
+    volumes:
+      - orthanc-storage:/var/lib/orthanc/db
+    environment:
+      VERBOSE_STARTUP: "true"
+
+      # Enable StoneViewer and DICOMweb plugins
+      STONE_WEB_VIEWER_PLUGIN_ENABLED: "true"
+      DICOM_WEB_PLUGIN_ENABLED: "true"
+
+      ORTHANC__DICOM_WEB__SERIES_METADATA: "Full"
+      ORTHANC__DICOM_WEB__STUDIES_METADATA: "Full"
+      ORTHANC__DICOM_WEB__METADATA_WORKER_THREADS_COUNT: "4"
+
+      # StoneViewer configurations
+      ORTHANC__STONE_WEB_VIEWER__DATE_FORMAT: "DD/MM/YYYY"
+
+      # Disable authentication for demo
+      ORTHANC__AUTHENTICATION_ENABLED: "false"
+
+      # Users (optional for demo)
+      ORTHANC__REGISTERED_USERS: |
+        {"demo": "demo"}
+      ORTHANC__NAME: "My Orthanc"
+
+  # -----------------------
+  # Node Backend for /patient
+  # -----------------------
+  backend:
+    build: ./backend
+    container_name: orthanc-backend
+    restart: unless-stopped
+    ports:
+      - "5001:5000"
+    environment:
+      - ORTHANC_URL=http://orthanc:8042
+    depends_on:
+      - orthanc
+
+volumes:
+  orthanc-storage:
